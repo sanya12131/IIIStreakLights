@@ -19,7 +19,14 @@ jobs:
           $sdkUrl = "https://github.com" + "/DK22Pac/plugin-sdk.git"
           git clone --depth 1 $sdkUrl C:\plugin-sdk
           echo "PLUGIN_SDK_DIR=C:\plugin-sdk" >> $env:GITHUB_ENV
-          msbuild C:\plugin-sdk\plugin_sa\plugin_sa.vcxproj /p:Configuration="GTASA Release" /p:Platform=Win32 /m
+          Push-Location C:\plugin-sdk
+          $premake = Get-ChildItem -Filter premake5.exe -Recurse | Select-Object -First 1
+          & $premake.FullName vs2022
+          $saProj = Get-ChildItem -Filter plugin_sa.vcxproj -Recurse | Select-Object -First 1
+          $saContent = Get-Content $saProj.FullName -Raw
+          $saConfig = if ($saContent -match 'GTASA Release') { 'GTASA Release' } else { 'Release' }
+          msbuild $saProj.FullName /p:Configuration="$saConfig" /p:Platform=Win32 /m
+          Pop-Location
 
       - name: Build Plugin
         run: |
