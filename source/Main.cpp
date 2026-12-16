@@ -1236,8 +1236,10 @@ namespace
             return true;
 
         return vehicle->m_nModelIndex == HARVESTER_MODEL_ID ||
+               vehicle->m_nModelIndex == 539 || // Vortex
                IsPedalBicycleModel(vehicle->m_nModelIndex) ||
-               (modelInfo && modelInfo->m_nVehicleType == VEHICLE_BMX);
+               (modelInfo && (modelInfo->m_nVehicleType == VEHICLE_BMX ||
+                              modelInfo->m_nVehicleType == VEHICLE_BOAT));
     }
 
     bool IsMotorcycleModel(const CVehicle* vehicle, const CVehicleModelInfo* modelInfo)
@@ -1836,7 +1838,7 @@ namespace
             HideHeadlightCore(baseCoronaId + 0x74u, rightLightPosition, coronaAngle);
         }
 
-        if (isPedalBicycle || isHarvester)
+        if (HasNoCustomRearLights(vehicle, modelInfo))
         {
             // Pedal bicycles have no custom rear effects; the Combine Harvester
             // has no physical rear lamps, so hide red and white custom effects too.
