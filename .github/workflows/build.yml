@@ -18,24 +18,27 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $runId = gh run list -R DK22Pac/plugin-sdk -s success -L 1 --json databaseId --jq ".[0].databaseId"
-          Write-Host "Found SDK Run ID: $runId"
-          gh run download $runId -R DK22Pac/plugin-sdk -D C:\plugin-sdk
-          Get-ChildItem C:\plugin-sdk -Depth 2
-          $sdkRoot = (Get-ChildItem C:\plugin-sdk -Filter "plugin_sa" -Directory -Recurse | Select-Object -First 1).Parent.FullName
-          if (-not $sdkRoot) { $sdkRoot = "C:\plugin-sdk" }
-          Write-Host "SDK Root: $sdkRoot"
-          echo "PLUGIN_SDK_DIR=$sdkRoot" >> $env:GITHUB_ENV
+          gh repo clone DK22Pac/plugin-sdk C:\plugin-sdk -- --depth 1
+          Get-ChildItem C:\plugin-sdk
+          echo "PLUGIN_SDK_DIR=C:\plugin-sdk" >> $env:GITHUB_ENV
+          Push-Location C:\plugin-sdk
+          if (Test-Path ".\build.bat") { cmd /c build.bat }
+          elseif (Test-Path ".\generate.bat") { cmd /c generate.bat }
+          elseif (Test-Path ".\tools\premake\premake5.exe") { .\tools\premake\premake5.exe vs2022 }
+          $sln = Get-ChildItem -Filter *.sln -Recurse | Select-Object -First 1
+          if ($sln) {
+              msbuild $sln.FullName /t:plugin_sa /p:Configuration="GTASA Release" /p:Platform=Win32 /m
+          }
+          Pop-Location
 
       - name: Build Plugin
         run: |
           $proj = Get-ChildItem -Filter *.vcxproj -Recurse | Select-Object -First 1
           [xml]$xml = Get-Content $proj.FullName
           $configs = $xml.Project.ItemGroup.ProjectConfiguration
-          Write-Host "Available configurations: $($configs.Include -join ', ')"
           $target = $configs | Where-Object { $_.Configuration -match 'Release' } | Select-Object -First 1
           if (-not $target) { $target = $configs | Select-Object -First 1 }
-          Write-Host "Using: $($target.Configuration) | $($target.Platform)"
+          Write-Host "Building $($proj.Name) with $($target.Configuration)|$($target.Platform)"
           msbuild $proj.FullName /p:Configuration="$($target.Configuration)" /p:Platform="$($target.Platform)" /m
 
       - name: Upload ASI Artifact
