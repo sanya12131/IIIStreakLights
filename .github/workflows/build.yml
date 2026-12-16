@@ -19,21 +19,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh repo clone DK22Pac/plugin-sdk C:\plugin-sdk -- --depth 1
+          $env:PLUGIN_SDK_DIR = "C:\plugin-sdk"
           echo "PLUGIN_SDK_DIR=C:\plugin-sdk" >> $env:GITHUB_ENV
-          Get-ChildItem C:\plugin-sdk\tools -Recurse
-          Get-ChildItem C:\plugin-sdk\.github\workflows
-          $lua = Get-ChildItem C:\plugin-sdk -Filter *premake*.lua -Recurse | Select-Object -First 1
-          $premake = Get-ChildItem C:\plugin-sdk -Filter premake5.exe -Recurse | Select-Object -First 1
-          if ($lua -and $premake) {
-              Push-Location $lua.DirectoryName
-              & $premake.FullName --file="$($lua.FullName)" vs2022
-              Pop-Location
-          }
+          Push-Location C:\plugin-sdk
+          & "C:\plugin-sdk\tools\premake\premake5.exe" --file="C:\plugin-sdk\tools\premake\premake5.lua" vs2022
           $sln = Get-ChildItem C:\plugin-sdk -Filter *.sln -Recurse | Select-Object -First 1
-          if ($sln) {
-              Write-Host "Found SLN: $($sln.FullName)"
-              msbuild $sln.FullName /t:plugin_sa /p:Configuration="GTASA Release" /p:Platform=Win32 /m
-          }
+          Write-Host "Found SLN: $($sln.FullName)"
+          msbuild $sln.FullName /t:plugin_sa /p:Configuration="GTASA Release" /p:Platform=Win32 /m
+          Pop-Location
 
       - name: Build Plugin
         run: |
@@ -50,3 +43,4 @@ jobs:
         with:
           name: IIIStreakLights-ASI
           path: "**/*.asi"
+
