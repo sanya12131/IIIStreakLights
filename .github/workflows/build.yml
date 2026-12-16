@@ -19,17 +19,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh repo clone DK22Pac/plugin-sdk C:\plugin-sdk -- --depth 1
-          Get-ChildItem C:\plugin-sdk
           echo "PLUGIN_SDK_DIR=C:\plugin-sdk" >> $env:GITHUB_ENV
-          Push-Location C:\plugin-sdk
-          if (Test-Path ".\build.bat") { cmd /c build.bat }
-          elseif (Test-Path ".\generate.bat") { cmd /c generate.bat }
-          elseif (Test-Path ".\tools\premake\premake5.exe") { .\tools\premake\premake5.exe vs2022 }
-          $sln = Get-ChildItem -Filter *.sln -Recurse | Select-Object -First 1
+          Get-ChildItem C:\plugin-sdk\tools -Recurse
+          Get-ChildItem C:\plugin-sdk\.github\workflows
+          $lua = Get-ChildItem C:\plugin-sdk -Filter *premake*.lua -Recurse | Select-Object -First 1
+          $premake = Get-ChildItem C:\plugin-sdk -Filter premake5.exe -Recurse | Select-Object -First 1
+          if ($lua -and $premake) {
+              Push-Location $lua.DirectoryName
+              & $premake.FullName --file="$($lua.FullName)" vs2022
+              Pop-Location
+          }
+          $sln = Get-ChildItem C:\plugin-sdk -Filter *.sln -Recurse | Select-Object -First 1
           if ($sln) {
+              Write-Host "Found SLN: $($sln.FullName)"
               msbuild $sln.FullName /t:plugin_sa /p:Configuration="GTASA Release" /p:Platform=Win32 /m
           }
-          Pop-Location
 
       - name: Build Plugin
         run: |
