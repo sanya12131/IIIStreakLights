@@ -17,28 +17,28 @@ jobs:
       - name: Setup Plugin-SDK
         run: |
           $headers = @{ "User-Agent" = "GitHub-Actions-Build" }
-          $apiUrl = "https://api.github.com" + "/repos/DK22Pac/plugin-sdk/releases"
+          $apiUrl = "https://api." + "https://github.com"
           $releases = Invoke-RestMethod -Uri $apiUrl -Headers $headers
           $asset = $releases | ForEach-Object { $_.assets } | Where-Object { $_.name -like "*.zip" -or $_.name -like "*.7z" } | Select-Object -First 1
-          if ($asset) {
-              Write-Host "Downloading $($asset.name)..."
-              $archive = "C:\sdk_archive" + [System.IO.Path]::GetExtension($asset.name)
-              Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $archive
-              7z x $archive -oC:\plugin-sdk -y
-              Get-ChildItem C:\plugin-sdk -Depth 2
-          } else {
-              $sdkUrl = "https://github.com" + "/DK22Pac/plugin-sdk.git"
-              git clone --depth 1 $sdkUrl C:\plugin-sdk
-              Get-ChildItem C:\plugin-sdk -Depth 2
-          }
-          echo "PLUGIN_SDK_DIR=C:\plugin-sdk" >> $env:GITHUB_ENV
+          Write-Host "Found asset: $($asset.name)"
+          $archive = "C:\sdk_archive" + [System.IO.Path]::GetExtension($asset.name)
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $archive
+          7z x $archive -oC:\plugin-sdk -y
+          $sdkRoot = (Get-ChildItem C:\plugin-sdk -Filter "plugin_sa" -Directory -Recurse | Select-Object -First 1).Parent.FullName
+          if (-not $sdkRoot) { $sdkRoot = "C:\plugin-sdk" }
+          Write-Host "SDK Root: $sdkRoot"
+          echo "PLUGIN_SDK_DIR=$sdkRoot" >> $env:GITHUB_ENV
 
       - name: Build Plugin
         run: |
           $proj = Get-ChildItem -Filter *.vcxproj -Recurse | Select-Object -First 1
-          $content = Get-Content $proj.FullName -Raw
-          $config = if ($content -match 'GTASA Release') { 'GTASA Release' } else { 'Release' }
-          msbuild $proj.FullName /p:Configuration="$config" /p:Platform=Win32 /m
+          [xml]$xml = Get-Content $proj.FullName
+          $configs = $xml.Project.ItemGroup.ProjectConfiguration
+          Write-Host "Available configurations: $($configs.Include -join ', ')"
+          $target = $configs | Where-Object { $_.Configuration -match 'Release' } | Select-Object -First 1
+          if (-not $target) { $target = $configs | Select-Object -First 1 }
+          Write-Host "Using: $($target.Configuration) | $($target.Platform)"
+          msbuild $proj.FullName /p:Configuration="$($target.Configuration)" /p:Platform="$($target.Platform)" /m
 
       - name: Upload ASI Artifact
         uses: actions/upload-artifact@v4
