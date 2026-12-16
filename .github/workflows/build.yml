@@ -14,13 +14,21 @@ jobs:
         with:
           arch: x86
 
-      - name: Download and build Plugin-SDK
+      - name: Setup Plugin-SDK
         run: |
-          $sdkUrl = "https://github.com" + "/DK22Pac/plugin-sdk.git"
-          git clone --depth 1 $sdkUrl C:\plugin-sdk
+          $apiUrl = "https://github.com" + "/repos/DK22Pac/plugin-sdk/releases/latest"
+          $release = Invoke-RestMethod -Uri $apiUrl
+          $asset = $release.assets | Where-Object { $_.name -like "*.zip" -or $_.name -like "*.7z" } | Select-Object -First 1
+          if ($asset) {
+              $archive = "C:\sdk_archive" + [System.IO.Path]::GetExtension($asset.name)
+              Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $archive
+              7z x $archive -oC:\plugin-sdk -y
+          } else {
+              $sdkUrl = "https://github.com" + "/DK22Pac/plugin-sdk.git"
+              git clone --depth 1 $sdkUrl C:\plugin-sdk
+              Get-ChildItem C:\plugin-sdk -Recurse -Depth 2
+          }
           echo "PLUGIN_SDK_DIR=C:\plugin-sdk" >> $env:GITHUB_ENV
-          cmake -S C:\plugin-sdk -B C:\plugin-sdk\build -A Win32 -DPLUGIN_SDK_BUILD_SA=ON -DPLUGIN_SDK_BUILD_III=OFF -DPLUGIN_SDK_BUILD_VC=OFF -DPLUGIN_SDK_BUILD_EXAMPLES=OFF
-          cmake --build C:\plugin-sdk\build --config Release --target plugin_sa -j
 
       - name: Build Plugin
         run: |
