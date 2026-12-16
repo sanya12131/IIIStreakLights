@@ -16,7 +16,7 @@ jobs:
 
       - name: Download and build Plugin-SDK
         run: |
-          $sdkUrl = "https://github.com" + "DK22Pac/plugin-sdk.git"
+          $sdkUrl = "https://github.com" + "/DK22Pac/plugin-sdk.git"
           git clone --depth 1 $sdkUrl C:\plugin-sdk
           echo "PLUGIN_SDK_DIR=C:\plugin-sdk" >> $env:GITHUB_ENV
           msbuild C:\plugin-sdk\plugin_sa\plugin_sa.vcxproj /p:Configuration="GTASA Release" /p:Platform=Win32 /m
