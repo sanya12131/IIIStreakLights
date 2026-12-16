@@ -23,9 +23,13 @@ jobs:
           echo "PLUGIN_SDK_DIR=C:\plugin-sdk" >> $env:GITHUB_ENV
           Push-Location C:\plugin-sdk
           & "C:\plugin-sdk\tools\premake\premake5.exe" --file="C:\plugin-sdk\tools\premake\premake5.lua" vs2022
-          $sln = Get-ChildItem C:\plugin-sdk -Filter *.sln -Recurse | Select-Object -First 1
-          Write-Host "Found SLN: $($sln.FullName)"
-          msbuild $sln.FullName /t:plugin_sa /p:Configuration="GTASA Release" /p:Platform=Win32 /m
+          $saProj = "C:\plugin-sdk\plugin_sa\Plugin_SA.vcxproj"
+          [xml]$saXml = Get-Content $saProj
+          $saConfigs = $saXml.Project.ItemGroup.ProjectConfiguration
+          $saTarget = $saConfigs | Where-Object { $_.Configuration -match 'Release' -and $_.Platform -match 'Win32|x86' } | Select-Object -First 1
+          if (-not $saTarget) { $saTarget = $saConfigs | Where-Object { $_.Configuration -match 'Release' } | Select-Object -First 1 }
+          Write-Host "Building Plugin_SA with $($saTarget.Configuration)|$($saTarget.Platform)"
+          msbuild $saProj /p:Configuration="$($saTarget.Configuration)" /p:Platform="$($saTarget.Platform)" /m
           Pop-Location
 
       - name: Build Plugin
@@ -43,4 +47,3 @@ jobs:
         with:
           name: IIIStreakLights-ASI
           path: "**/*.asi"
-
