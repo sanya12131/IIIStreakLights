@@ -28,8 +28,7 @@ jobs:
           $saConfigs = $saXml.Project.ItemGroup.ProjectConfiguration
           $saTarget = $saConfigs | Where-Object { $_.Configuration -match 'Release' -and $_.Platform -match 'Win32|x86' } | Select-Object -First 1
           if (-not $saTarget) { $saTarget = $saConfigs | Where-Object { $_.Configuration -match 'Release' } | Select-Object -First 1 }
-          Write-Host "Building Plugin_SA with $($saTarget.Configuration)|$($saTarget.Platform)"
-          msbuild $saProj /p:Configuration="$($saTarget.Configuration)" /p:Platform="$($saTarget.Platform)" /m
+          msbuild $saProj /p:Configuration="$($saTarget.Configuration)" /p:Platform="$($saTarget.Platform)" /p:PlatformToolset=v145 /m
           Pop-Location
 
       - name: Build Plugin
@@ -39,8 +38,7 @@ jobs:
           $configs = $xml.Project.ItemGroup.ProjectConfiguration
           $target = $configs | Where-Object { $_.Configuration -match 'Release' } | Select-Object -First 1
           if (-not $target) { $target = $configs | Select-Object -First 1 }
-          Write-Host "Building $($proj.Name) with $($target.Configuration)|$($target.Platform)"
-          msbuild $proj.FullName /p:Configuration="$($target.Configuration)" /p:Platform="$($target.Platform)" /m
+          msbuild $proj.FullName /p:Configuration="$($target.Configuration)" /p:Platform="$($target.Platform)" /p:PlatformToolset=v145 /m
 
       - name: Upload ASI Artifact
         uses: actions/upload-artifact@v4
