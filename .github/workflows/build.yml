@@ -16,14 +16,17 @@ jobs:
 
       - name: Download and build Plugin-SDK
         run: |
-          git clone --depth 1 https://github.com C:\plugin-sdk
+          $sdkUrl = "https://github.com" + "DK22Pac/plugin-sdk.git"
+          git clone --depth 1 $sdkUrl C:\plugin-sdk
           echo "PLUGIN_SDK_DIR=C:\plugin-sdk" >> $env:GITHUB_ENV
           msbuild C:\plugin-sdk\plugin_sa\plugin_sa.vcxproj /p:Configuration="GTASA Release" /p:Platform=Win32 /m
 
       - name: Build Plugin
         run: |
           $proj = Get-ChildItem -Filter *.vcxproj -Recurse | Select-Object -First 1
-          msbuild $proj.FullName /p:Configuration="GTASA Release" /p:Platform=Win32 /m
+          $content = Get-Content $proj.FullName -Raw
+          $config = if ($content -match 'GTASA Release') { 'GTASA Release' } else { 'Release' }
+          msbuild $proj.FullName /p:Configuration="$config" /p:Platform=Win32 /m
 
       - name: Upload ASI Artifact
         uses: actions/upload-artifact@v4
